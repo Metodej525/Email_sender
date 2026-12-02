@@ -18,5 +18,5 @@ class AppState:
     def get_file_path(self) -> tuple[str,str]:
         return self.file_path_key, self.file_path_value
 
-    def get_df(self) -> tuple[pd.DataFrame, str]:
+    def get_df(self) -> pd.DataFrame:
         return self.df
