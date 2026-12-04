@@ -1,5 +1,8 @@
+from dataclasses import dataclass
+
 import pandas as pd
 import configparser
+import tkinter as tk
 
 from pathlib import Path
 from collections.abc import Callable
@@ -23,6 +26,9 @@ class ExcelTab(Frame):
         # inicializace rodičovské třídy
         super().__init__(notebook)
 
+        self.sheet_widget_dataclass = SheetWidgetData(state=0,
+                                                      sheet_btn_widgets=[],
+                                                      sheet_label_widgets=[])
         # funkce pro načítání excelu
         self.ExcelLoader = ExcelLoader
 
@@ -49,10 +55,11 @@ class ExcelTab(Frame):
 
         self.rows = []
 
-        self.initial_excel_load()
+        self.initial_rows_load()
 
 
-    def initial_excel_load(self) -> None:
+
+    def initial_rows_load(self) -> None:
 
         for n, (path_key, path_value) in enumerate(self.path_dict.items()):
             row = ExcelRow(self)
@@ -63,95 +70,18 @@ class ExcelTab(Frame):
                 key_path=path_key,
                 path_value=path_value
             )
-
-    # def load_initial_layout(self):
-    #     # Načte layout okna podle toho kolik je definovaných cest v configu
-    #     # Nastaví path_key a path_value v AppState
-    #
-    #     set_path_key, set_path_value = next(iter(self.path_dict.items()))
-    #     self.app_state.set_file_path(set_path_key,set_path_value)
-    #     sheet_list, number_of_sheets = self.SheetManager(set_path_key, self.config).sheet_checker()
-    #
-    #     for n, (key, path_value) in enumerate(self.path_dict.items()):
-    #
-    #         path_entry = Entry(self)
-    #         path_entry.grid(column=0, row=n, sticky="w", padx=5, pady=5)
-    #         path_entry.insert(0, f'{path_value}')
-    #
-    #         button_excel = Button(self,
-    #             text='Load Excel',
-    #                               command=lambda key=key, path_value=path_value: self.reload_excel(
-    #                                   sheet=sheet_list[0],
-    #                                   path_key=key,
-    #                                   path_value=path_value))
-    #         button_excel.grid(column=1, row=n, sticky="nw", padx=5, pady=5)
-    #
-    # def load_excel_sheet(self,
-    #                      sheet: str,
-    #                      ) -> None:
-    #     try:
-    #
-    #         # Načtení uživatelem vybraného listu
-    #         path_key, path_value = self.app_state.get_file_path()
-    #         self.ExcelLoader(self.config,self.excel_raw_load,self.app_state).excel_load(path_value, sheet)
-    #
-    #     except Exception as e:
-    #
-    #         # Ošetření chyby při načítání konkrétního listu
-    #         excel_error_label = Label(
-    #             self,
-    #             text=f'Chyba při načítání Excelu: {e}'
-    #         )
-    #         excel_error_label.grid(column=1, row=2, sticky="w", padx=5, pady=5)
-    #         self.after(5000, excel_error_label.destroy)
-    #
-    # def sheet_button(self,
-    #                  number_of_sheets: int,
-    #                  sheet_list: list[str],
-    #                  ) -> None:
-    #     sheet_label = Label(self,text='Listy', padx=25)
-    #     sheet_label.grid(column=2,row=0, sticky="e")
-    #     # Dynamické vytvoření tlačítka pro každý dostupný list
-    #     for n,_ in enumerate(range(number_of_sheets)):
-    #         sheet_btn = Button(self,
-    #                            text= n + 1,
-    #                            # Výchozí argument lambda uchovává správný list pro každé tlačítko
-    #                            command=lambda sheet=sheet_list[n]: self.sheet_loader(sheet))
-    #         sheet_btn.grid(column=n + 3, row= 0, padx=5, pady=5)
-    #         self.sheet_bnt_list.append(sheet_btn)
-    #
-    # def sheet_loader(self,
-    #                  selected_sheet: str
-    #                  ) -> None:
-    #
-    #     # Předání vybraného listu k načtení
-    #     self.load_excel_sheet(selected_sheet)
-    #
-    # def reload_excel(self,
-    #                  path_key: str,
-    #                  path_value: str,
-    #                  sheet: str) -> None:
-    #
-    #     # Aktualizace cesty k Excelu a obnovení seznamu dostupných listů
-    #     self.excel_path_load(self.config,
-    #                          path_key,
-    #                          path_value,
-    #                          sheet,
-    #                          self.safe_write_config,
-    #                          self.ExcelLoader(self.config,self.excel_raw_load,self.app_state).excel_load,
-    #                          self.app_state)
-    #
-    #     # Odstranění původních tlačítek před vytvořením nových
-    #     for widget in self.sheet_bnt_list:
-    #         widget.destroy()
-    #     self.sheet_bnt_list.clear()
-    #
-    #     # Znovu načtení widgetů listů excelu
-    #     sheet_list, number_of_sheets = self.SheetManager(self.app_state.get_file_path()[0],self.config).sheet_checker()
-    #     self.sheet_button(number_of_sheets, sheet_list)
-
+            if len(self.rows) == 1:
+                row.load_excel(path_key,path_value,0,0)
 class ExcelRow(Frame):
-    def __init__(self,parent):
+    """
+    Reprezentuje jeden řádek widgetů v ExcelTab
+    Obsahuje:
+    - Entry s filepath daného excelu
+    - Button pro načtení excelu (ačte jeho první list)
+    - Sheet Label - pro instanci s načteným excelem v appstate df
+    - Sheet Buttons - pro instanci s načteným excelem v appstate df
+    """
+    def __init__(self,parent) -> None:
 
         super().__init__(parent)
 
@@ -162,7 +92,17 @@ class ExcelRow(Frame):
         self.sheet_widgets = []
 
 
-    def create_row(self, row_grid, key_path, path_value):
+    def create_row(self, row_grid: int,
+                   key_path: str,
+                   path_value: str
+                   ) -> None:
+        """
+        Vytvoří řádek s widgety Entry, Button pro danou instanci ExcelRow
+        Přidá tu samou instaci do parent listu rows
+        """
+
+        # Načte sheet list + jejich počet daného excelu
+        self.sheet_list, self.number_of_sheets = self.parent.SheetManager(key_path, self.parent.config).sheet_checker()
 
         path_entry = Entry(self)
         path_entry.grid(column=0, row=row_grid, sticky="w", padx=5, pady=5)
@@ -177,38 +117,129 @@ class ExcelRow(Frame):
 
         button_excel.grid(column=1, row=row_grid, sticky="nw", padx=5, pady=5)
 
+        # Přidá tu instanci rows do parent listu
         self.parent.rows.append(self)
 
-    def load_excel(self, key_path, path_value, row_grid, sheet=None):
+    def load_excel(self,
+                   key_path: str,
+                   path_value: str,
+                   row_grid: int,
+                   sheet=None
+                   ) -> None:
+        """
+        Načte daný list excelu podle argumentu sheet
+        smaže předchozí sheet widgety a vytvoří nové
+        přepíše aktuální filepath do appstate
+         """
 
-        if isinstance(int,sheet):
+        if isinstance(sheet,int):
             sheet = self.sheet_list[sheet]
 
-        self.sheet_list, self.number_of_sheets = self.parent.SheetManager(key_path, self.parent.config).sheet_checker()
         self.parent.ExcelLoader(self.parent.config,
                                 self.parent.excel_raw_load,
                                 self.parent.app_state).excel_load(path_value, sheet= sheet)
 
-        self.delete_sheet_widgets()
-        self.load_sheet_widgets(row_grid, key_path, path_value, self.sheet_list)
+        # Podmínka kontruluje jestli není file path stejná jako už načtená v app state, tedy jestli nejde o stejný excel aby se znovu nevytvářeli sheet widgety
+        if self.parent.app_state.get_file_path()[1] == path_value:
+            if self.parent.sheet_widget_dataclass.sheet_btn_widgets:
+                return
+            else:
+                self._delete_sheet_widgets()
+                self._load_sheet_widgets(row_grid, key_path, path_value, self.sheet_list)
+                self.parent.app_state.set_file_path(key_path, path_value)
+                print("sheet widgets created")
+                return
+
+        # Přepíše aktuální filepath do appstate pokud chybí (u prvního spuštění)
         self.parent.app_state.set_file_path(key_path, path_value)
 
-    def load_sheet_widgets(self, row_grid, key_path, path_value,sheet_list):
+        # Smaže sheet widgety ze všech instací ExcelRow
+        self._delete_sheet_widgets()
+
+        # Načte sheet widgety pro tuto instanci ExcelRow
+        self._load_sheet_widgets(row_grid, key_path, path_value, self.sheet_list)
+
+
+
+    def _load_sheet_widgets(self, row_grid: int,
+                           key_path: str,
+                           path_value: str,
+                           sheet_list: list
+                           ) -> None:
+        """ Načte sheet widgety pro daný row, uloží je do list atributu instance"""
 
         sheet_label = Label(self, text='Listy', padx=25)
         sheet_label.grid(column=2, row=0, sticky="e")
 
-        self.sheet_widgets.append(sheet_label)
+        self.parent.sheet_widget_dataclass.sheet_label_widgets.append(sheet_label)
 
+        # Podle počtu listů vytvoří button widgety, každý z nich přiřadí to list atributu instance
         for n in range(self.number_of_sheets):
-            sheet_btn = Button( self, text=f'{n}', command=lambda key=key_path, path=path_value, row=row_grid, sheet=sheet_list[n]:
-                                self.load_excel(key, path, row, sheet))
-            sheet_btn.grid(column=2 + n, row=row_grid, sticky="nw", padx=5, pady=5)
+            sheet_btn = SheetBtnToggle(self,f"{n + 1}", key_path, path_value,row_grid,sheet_list,n)
+            # sheet_btn = Button( self, text=f'{n + 1}', command=lambda key=key_path, path=path_value, row=row_grid, sheet=sheet_list[n]:
+            #                     self.load_excel(key, path, row, sheet))
+            sheet_btn.grid(column=3 + n, row=row_grid, sticky="nw", padx=5, pady=5)
 
-            self.sheet_widgets.append(sheet_btn)
+            self.parent.sheet_widget_dataclass.sheet_btn_widgets.append(sheet_btn)
 
-    def delete_sheet_widgets(self):
+    def _delete_sheet_widgets(self) -> None:
+        """ Smaže všechny sheet widgety"""
 
-        for row in self.parent.rows:
-            for sheet_widget in row:
-                sheet_widget.destroy()
+        print("sheet widgets deleted")
+        for widget in self.parent.sheet_widget_dataclass.sheet_btn_widgets:
+            widget.destroy()
+
+        for widget in self.parent.sheet_widget_dataclass.sheet_label_widgets:
+            widget.destroy()
+
+        self.parent.sheet_widget_dataclass.sheet_btn_widgets.clear()
+        self.parent.sheet_widget_dataclass.sheet_label_widgets.clear()
+
+class SheetBtnToggle(tk.Button):
+
+    def __init__(self, master: tk.Misc,
+                 text: str,
+                 key_path,
+                 path_value,
+                 row_grid,
+                 sheet_list: list,
+                 sheet_number: int,
+                 **kwargs
+                 ) -> None:
+        super().__init__(master,text=text,width=2, **kwargs)
+
+        self.master = master
+        self.key_path = key_path
+        self.path_value = path_value
+        self.row_grid = row_grid
+        self.sheet_list = sheet_list
+        self.sheet_number = sheet_number
+
+        self.config(command=lambda key=key_path, path=path_value, row=row_grid, sheet=sheet_list[self.sheet_number]: (
+                        self.cycle(),
+                        self.master.load_excel(key, path, row, sheet)
+                    ))
+        print(self.master.parent.sheet_widget_dataclass.state)
+    def cycle(self):
+
+        if self.master.parent.sheet_widget_dataclass.state == 0:
+            self.master.parent.sheet_widget_dataclass.state += 1
+
+
+        print(f"widgets {self.master.parent.sheet_widget_dataclass.sheet_btn_widgets}")
+        for sheet_btn in self.master.parent.sheet_widget_dataclass.sheet_btn_widgets:
+            sheet_btn.update_style()
+    def update_style(self):
+        """ Nastaví vizuální styl tlačítka podle aktuálního stavu"""
+
+        if self.master.parent.sheet_widget_dataclass.state == 0:
+            self.config(relief="raised")
+
+        if self.master.parent.sheet_widget_dataclass.state == 1:
+            self.config(relief="sunken")
+
+@dataclass
+class SheetWidgetData:
+    state: int
+    sheet_btn_widgets: list
+    sheet_label_widgets: list

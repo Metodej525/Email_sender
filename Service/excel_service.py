@@ -97,11 +97,15 @@ class SheetManager:
         self.filepath = config.get(c.EXCEL_PATHS, key_path)
         self.selected_sheet = None
 
-    def sheet_checker(self) -> tuple[list[str],int]:
+    def sheet_checker(self) -> tuple[list[str]| None,int|None]:
         # Otevření Excel souboru a získání názvů všech dostupných listů.
-        excel_file = pd.ExcelFile(self.filepath)
-        sheets = excel_file.sheet_names
-        logger.debug(f"checked sheets: {sheets}, total: {len(sheets)}")
+        try:
+            excel_file = pd.ExcelFile(self.filepath)
+            sheets = excel_file.sheet_names
+            logger.debug(f"checked sheets: {sheets}, total: {len(sheets)}")
+        except Exception as e:
+            logger.debug(f"tried to open excel file {self.filepath} with exception {e}")
+            return None,None
         # Vrácení seznamu listů a jejich celkového počtu.
         return sheets, len(sheets)
 
