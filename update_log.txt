@@ -21,3 +21,6 @@ v1.0
 v1.1
 - přidána možnost z výběru více excelů
 - upraveno GUI v Excel Tab
+
+v1.2
+- upraveno GUI pro výběr listů, korektě ukazuje jaký list je aktuálně vybrán

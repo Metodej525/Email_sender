@@ -26,13 +26,13 @@ class ExcelTab(Frame):
         # inicializace rodičovské třídy
         super().__init__(notebook)
 
-        self.sheet_widget_dataclass = SheetWidgetData(state=0,
-                                                      sheet_btn_widgets=[],
+        self.sheet_widget_dataclass = SheetWidgetData(sheet_btn_widgets=[],
                                                       sheet_label_widgets=[])
         # funkce pro načítání excelu
         self.ExcelLoader = ExcelLoader
 
         self.SheetManager = SheetManager
+
         # dataframe s daty z excelu
         self.app_state = app_state
 
@@ -147,7 +147,6 @@ class ExcelRow(Frame):
                 self._delete_sheet_widgets()
                 self._load_sheet_widgets(row_grid, key_path, path_value, self.sheet_list)
                 self.parent.app_state.set_file_path(key_path, path_value)
-                print("sheet widgets created")
                 return
 
         # Přepíše aktuální filepath do appstate pokud chybí (u prvního spuštění)
@@ -159,7 +158,9 @@ class ExcelRow(Frame):
         # Načte sheet widgety pro tuto instanci ExcelRow
         self._load_sheet_widgets(row_grid, key_path, path_value, self.sheet_list)
 
-
+        # Nastaví správný vzhled prvního sheet btn widgetu + nastaveni state 1 = sunken pro prvni talcitko
+        self.parent.sheet_widget_dataclass.sheet_btn_widgets[0].state = 1
+        self.parent.sheet_widget_dataclass.sheet_btn_widgets[0].update_style()
 
     def _load_sheet_widgets(self, row_grid: int,
                            key_path: str,
@@ -176,16 +177,13 @@ class ExcelRow(Frame):
         # Podle počtu listů vytvoří button widgety, každý z nich přiřadí to list atributu instance
         for n in range(self.number_of_sheets):
             sheet_btn = SheetBtnToggle(self,f"{n + 1}", key_path, path_value,row_grid,sheet_list,n)
-            # sheet_btn = Button( self, text=f'{n + 1}', command=lambda key=key_path, path=path_value, row=row_grid, sheet=sheet_list[n]:
-            #                     self.load_excel(key, path, row, sheet))
             sheet_btn.grid(column=3 + n, row=row_grid, sticky="nw", padx=5, pady=5)
 
             self.parent.sheet_widget_dataclass.sheet_btn_widgets.append(sheet_btn)
 
     def _delete_sheet_widgets(self) -> None:
-        """ Smaže všechny sheet widgety"""
+        """ Smaže všechny sheet widgety v datové třídě SheetWidgetData"""
 
-        print("sheet widgets deleted")
         for widget in self.parent.sheet_widget_dataclass.sheet_btn_widgets:
             widget.destroy()
 
@@ -196,7 +194,10 @@ class ExcelRow(Frame):
         self.parent.sheet_widget_dataclass.sheet_label_widgets.clear()
 
 class SheetBtnToggle(tk.Button):
+    """ Vlastní Tkinter button fungující jako toggle přepínač + načítá konkrétní list v excelu
 
+        Tlačítko mění svůj stav po kliknutí raised/sunken
+    """
     def __init__(self, master: tk.Misc,
                  text: str,
                  key_path,
@@ -214,32 +215,40 @@ class SheetBtnToggle(tk.Button):
         self.row_grid = row_grid
         self.sheet_list = sheet_list
         self.sheet_number = sheet_number
+        self.state = 0
 
-        self.config(command=lambda key=key_path, path=path_value, row=row_grid, sheet=sheet_list[self.sheet_number]: (
-                        self.cycle(),
-                        self.master.load_excel(key, path, row, sheet)
-                    ))
-        print(self.master.parent.sheet_widget_dataclass.state)
+        self.config(command=lambda  key=key_path,
+                                    path=path_value,
+                                    row=row_grid,
+                                    sheet=sheet_list[self.sheet_number]: (self.cycle(),
+                                    self.master.load_excel(key, path, row, sheet)
+                                            ))
+
     def cycle(self):
+        """ Pro kazdy btn widget v parent datové třídě meni hodnotu state + vola funkci update_style"""
 
-        if self.master.parent.sheet_widget_dataclass.state == 0:
-            self.master.parent.sheet_widget_dataclass.state += 1
+        # Kontrola pokud je state 0/rised tak se spustí cycle, jinak ne
+        if self.state == 0:
+            for sheet_btn in self.master.parent.sheet_widget_dataclass.sheet_btn_widgets:
+                if sheet_btn.state >= 1:
+                    sheet_btn.state = 0
 
+                else:
+                    sheet_btn.state += 1
 
-        print(f"widgets {self.master.parent.sheet_widget_dataclass.sheet_btn_widgets}")
-        for sheet_btn in self.master.parent.sheet_widget_dataclass.sheet_btn_widgets:
-            sheet_btn.update_style()
+                sheet_btn.update_style()
+
     def update_style(self):
         """ Nastaví vizuální styl tlačítka podle aktuálního stavu"""
 
-        if self.master.parent.sheet_widget_dataclass.state == 0:
+        if self.state == 0:
             self.config(relief="raised")
 
-        if self.master.parent.sheet_widget_dataclass.state == 1:
+        if self.state == 1:
             self.config(relief="sunken")
 
 @dataclass
 class SheetWidgetData:
-    state: int
+    """ Datová třída pro ukládání sheet label a button widgetů"""
     sheet_btn_widgets: list
     sheet_label_widgets: list
