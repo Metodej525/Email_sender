@@ -160,7 +160,6 @@ def test_selected_value_manager(value,
     expected = (email,
                 exp_date,
                 exp_time)
-
     assert selected_value_manager(value) == expected
 
 # Test ověřující správné určení předchozího pracovního dne

@@ -40,6 +40,7 @@ class EmailConstructor:
     def set_email_body(self) -> None:
         # Tělo e-mailu se vytváří pouze tehdy, pokud jsou vstupní data ve formě seznamu.
         if isinstance(self.data,list):
+            print(f"Constructing email body for {self.data} records.")
             for email_row in self.data:
                 # Sestavení textu e-mailu pro konkrétní záznam.
                 body = self.email_body_constructor(email_row)
@@ -93,7 +94,7 @@ class EmailSendManager:
 def selected_value_manager(value: str) -> tuple[str, str, str]:
     """Zpracuje vybranou hodnotu a připraví údaje potřebné pro vytvoření e-mailové adresy."""
     # Rozdělení vstupního řetězce na jednotlivé údaje a odstranění okolních mezer.
-    raw_firstname, raw_surname, login, cert_type, exp = [x.strip() for x in value.split(',')]
+    raw_surname, raw_firstname, login, cert_type, exp = [x.strip() for x in value.split(',')]
 
     # Rozdělení data a času expirace.
     exp_date, exp_time = exp.split()

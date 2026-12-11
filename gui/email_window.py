@@ -389,13 +389,14 @@ class EmailRow(Frame):
 
     def email_preview(self) -> None:
         """Vytvoří náhled e-mailu pro aktuální řádek."""
+        
         # Sestavení těla e-mailu a uložení výsledku do datového objektu.
-        self.EmailConstructor(self.config,self.data, self.importance_toggle).set_email_body()
+        self.EmailConstructor(self.config, self.data, self.importance_toggle).set_email_body()
         text = self.data.email_body
-
+        
         # Převod textu e-mailu do HTML podoby.
         converted_text = self.html_converter(text)
-
+        
         # Vytvoření samostatného vyskakovacího okna s náhledem.
         popup = tk.Toplevel(cast(tk.Misc, cast(object, self.parent)))
         popup.wm_title("🔎")
